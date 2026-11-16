@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# A remove keeps the configuration files. A purge deletes them, and then
+# keyd must start again to drop the mapping.
+if [ "$1" = purge ] && [ -d /run/systemd/system ]; then
+    systemctl try-restart keyd.service || true
+fi

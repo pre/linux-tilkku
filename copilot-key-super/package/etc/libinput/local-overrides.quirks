@@ -1,0 +1,7 @@
+# keyd gives the keys of the built-in keyboard through a virtual
+# keyboard. libinput disables the touchpad while you type only for an
+# internal keyboard.
+[keyd virtual keyboard]
+MatchUdevType=keyboard
+MatchName=keyd*keyboard
+AttrKeyboardIntegration=internal
