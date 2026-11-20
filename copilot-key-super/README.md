@@ -1,6 +1,6 @@
 # copilot-key-super
 
-A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
+A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
 
 ## The fault
 
@@ -14,10 +14,10 @@ Thus the desktop gets Super+Shift+F23. A shortcut such as Super+C does not work 
 
 | File | Function |
 |---|---|
-| `/etc/keyd/copilot-key-super.conf` | Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. |
+| `/etc/keyd/copilot-key-super.conf` | Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. |
 | `/etc/libinput/local-overrides.quirks` | Tells libinput that the keyd virtual keyboard is internal. Without this file, libinput does not disable the touchpad while you type. |
 
-The keyd configuration applies only to the device ID `0001:0001`, which is the built-in keyboard. keyd does not change a USB or Bluetooth keyboard.
+The keyd configuration applies only to the device ID `0001:0001`, which is the built-in keyboard. keyd does not change a USB or Bluetooth keyboard. keyd uses only one configuration file for a device, so the Alt and Super swap is in the same file as the Copilot key.
 
 Ubuntu 24.04 has no keyd package. `build.sh` downloads keyd 2.5.0 for Ubuntu 24.04 from `ppa:keyd-team/ppa`, the PPA of the Debian keyd maintainers, and compares its SHA-256 with the value in the script. The script does not add the PPA as an apt source, so keyd gets no automatic updates. Ubuntu 25.04 and later have keyd in the archive.
 
@@ -43,10 +43,12 @@ Test:
 
 - Press and release the Copilot key. The Activities overview opens, as with the Super key.
 - Hold the Copilot key and press a key that has a Super shortcut. The shortcut works.
+- Press and release the Left Alt key. The Activities overview opens.
+- Hold the Left Super (Windows) key and press F2. The "Run a Command" dialog opens, as with Alt+F2.
 
 ## Limits
 
-- On the built-in keyboard, Left Shift alone and Left Super alone are 10 ms late, because keyd waits for the other keys of the Copilot key. A letter that you type with Left Shift is not late.
+- On the built-in keyboard, Left Shift alone and the Left Super key alone are 10 ms late, because keyd waits for the other keys of the Copilot key. After the swap, the Left Super key gives Alt, so Alt from that key is 10 ms late. A letter that you type with Left Shift is not late.
 - The release of the Copilot key includes a Left Shift release. Thus, if you hold the real Left Shift with the Copilot key, Shift can go up too early. Use Right Shift with the Copilot key.
 - If `/etc/libinput/local-overrides.quirks` exists before the install, dpkg asks which version to keep. Keep your file and add the section from `package/etc/libinput/local-overrides.quirks` to it.
 - If the built-in keyboard stops working correctly, press Backspace+Escape+Enter together. This key combination stops keyd.
@@ -57,7 +59,7 @@ Test:
 sudo apt purge copilot-key-super keyd
 ```
 
-`apt remove copilot-key-super` keeps the two configuration files, so keyd still changes the Copilot key. Use `purge`.
+`apt remove copilot-key-super` keeps the two configuration files, so keyd still changes the Copilot key and the Alt and Super keys. Use `purge`.
 
 ## Files
 

@@ -1,13 +1,15 @@
 Package: copilot-key-super
-Version: 1.0
+Version: 1.1
 Architecture: all
 Maintainer: Petrus Repo <petrus.repo@amd.com>
 Depends: keyd (>= 2.5.0)
 Priority: optional
 Section: admin
-Description: Use the Copilot key as a Super key
+Description: Use the Copilot key as a Super key and swap Left Alt and Super
  The Copilot key of a laptop keyboard sends Left Super, Left Shift and
  F23 together. This package adds a keyd configuration that changes the
- three keys into one Left Super key. It also tells libinput that the
+ three keys into one Left Super key. The configuration also swaps the
+ Left Alt key and the Left Super key, as on an Apple keyboard. It only
+ changes the built-in keyboard. The package also tells libinput that the
  keyd virtual keyboard is internal, so that the touchpad stays disabled
  while you type.
