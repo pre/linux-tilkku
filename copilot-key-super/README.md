@@ -28,18 +28,18 @@ The Debian package names the keyd command `keyd.rvaiya`, not `keyd`. The service
 ## Build
 
 ```sh
-./build.sh
+just build
 ```
 
-The `.deb` files go to `build/`, which Git ignores.
+The recipe runs `./build.sh`. The `.deb` files go to `build/`, which Git ignores.
 
 ## Install
 
 ```sh
-sudo apt install ./build/*.deb
+just install
 ```
 
-This installs keyd and copilot-key-super. The keyd package starts `keyd.service`, and copilot-key-super starts it again so that keyd reads the configuration. Log out and log in to apply the libinput file.
+The recipe builds the packages and then runs `sudo apt install ./build/*.deb`. This installs keyd and copilot-key-super. The keyd package starts `keyd.service`, and copilot-key-super starts it again so that keyd reads the configuration. Log out and log in to apply the libinput file.
 
 Test:
 
@@ -72,5 +72,6 @@ sudo apt purge copilot-key-super keyd
 ## Files
 
 - `build.sh`: downloads the keyd package and builds the copilot-key-super package.
+- `justfile`: the `just` recipes `build` and `install`. Run them in this directory.
 - `package/DEBIAN/`: the control file, the list of configuration files and the scripts. The scripts rename the configuration file of a version before 1.2, and start keyd again after an install and after a purge.
 - `package/etc/`: the two installed files.

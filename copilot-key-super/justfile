@@ -1,0 +1,11 @@
+# List the recipes.
+default:
+    @just --list
+
+# Download the keyd package and build the copilot-key-super package in build/.
+build:
+    ./build.sh
+
+# Build the packages, then install them with apt.
+install: build
+    sudo apt install ./build/*.deb
