@@ -14,10 +14,10 @@ Thus the desktop gets Super+Shift+F23. A shortcut such as Super+C does not work 
 
 | File | Function |
 |---|---|
-| `/etc/keyd/copilot-key-super.conf` | Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. |
+| `/etc/keyd/laptop-keyboard.conf` | Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. |
 | `/etc/libinput/local-overrides.quirks` | Tells libinput that the keyd virtual keyboard is internal. Without this file, libinput does not disable the touchpad while you type. |
 
-The keyd configuration applies only to the device ID `0001:0001`, which is the built-in keyboard. keyd does not change a USB or Bluetooth keyboard. keyd uses only one configuration file for a device, so the Alt and Super swap is in the same file as the Copilot key.
+The keyd configuration applies only to the device ID `0001:0001`, which is the built-in keyboard. keyd does not change a USB or Bluetooth keyboard. keyd uses only one configuration file for a device, so all the changes for the built-in keyboard are in `laptop-keyboard.conf`.
 
 Ubuntu 24.04 has no keyd package. `build.sh` downloads keyd 2.5.0 for Ubuntu 24.04 from `ppa:keyd-team/ppa`, the PPA of the Debian keyd maintainers, and compares its SHA-256 with the value in the script. The script does not add the PPA as an apt source, so keyd gets no automatic updates. Ubuntu 25.04 and later have keyd in the archive.
 
@@ -51,6 +51,7 @@ Test:
 - On the built-in keyboard, Left Shift alone and the Left Super key alone are 10 ms late, because keyd waits for the other keys of the Copilot key. After the swap, the Left Super key gives Alt, so Alt from that key is 10 ms late. A letter that you type with Left Shift is not late.
 - The release of the Copilot key includes a Left Shift release. Thus, if you hold the real Left Shift with the Copilot key, Shift can go up too early. Use Right Shift with the Copilot key.
 - If `/etc/libinput/local-overrides.quirks` exists before the install, dpkg asks which version to keep. Keep your file and add the section from `package/etc/libinput/local-overrides.quirks` to it.
+- Version 1.2 renames `/etc/keyd/copilot-key-super.conf` to `/etc/keyd/laptop-keyboard.conf`. If you changed the old file, the upgrade keeps your file as `laptop-keyboard.conf` and puts the file from the package in `laptop-keyboard.conf.dpkg-new`. keyd does not read the `.dpkg-new` file. Copy your changes into the `.dpkg-new` file, move it to `laptop-keyboard.conf` and restart keyd with `sudo systemctl restart keyd`.
 - If the built-in keyboard stops working correctly, press Backspace+Escape+Enter together. This key combination stops keyd.
 
 ## Go back
@@ -64,5 +65,5 @@ sudo apt purge copilot-key-super keyd
 ## Files
 
 - `build.sh`: downloads the keyd package and builds the copilot-key-super package.
-- `package/DEBIAN/`: the control file and the scripts that start keyd again after an install and after a purge.
+- `package/DEBIAN/`: the control file, the list of configuration files and the scripts. The scripts rename the configuration file of a version before 1.2, and start keyd again after an install and after a purge.
 - `package/etc/`: the two installed files.

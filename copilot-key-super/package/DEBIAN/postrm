@@ -1,5 +1,10 @@
 #!/bin/sh
 set -e
+# If an upgrade from a version before 1.2 fails, this puts back
+# copilot-key-super.conf.
+dpkg-maintscript-helper mv_conffile /etc/keyd/copilot-key-super.conf \
+    /etc/keyd/laptop-keyboard.conf 1.2~ copilot-key-super -- "$@"
+
 # A remove keeps the configuration files. A purge deletes them, and then
 # keyd must start again to drop the mapping.
 if [ "$1" = purge ] && [ -d /run/systemd/system ]; then

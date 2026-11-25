@@ -1,5 +1,11 @@
 #!/bin/sh
 set -e
+# Versions before 1.2 installed the keyd configuration as
+# copilot-key-super.conf. Rename it before keyd starts again, because keyd
+# uses only one of two files that have the same device ID.
+dpkg-maintscript-helper mv_conffile /etc/keyd/copilot-key-super.conf \
+    /etc/keyd/laptop-keyboard.conf 1.2~ copilot-key-super -- "$@"
+
 # keyd reads its configuration only when it starts.
 if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
     systemctl try-restart keyd.service || true
