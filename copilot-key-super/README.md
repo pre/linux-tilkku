@@ -1,6 +1,6 @@
 # copilot-key-super
 
-A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
+A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. On the laptop keyboard, AltGr with an arrow key gives Alt with that arrow key. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
 
 ## The fault
 
@@ -14,10 +14,12 @@ Thus the desktop gets Super+Shift+F23. A shortcut such as Super+C does not work 
 
 | File | Function |
 |---|---|
-| `/etc/keyd/laptop-keyboard.conf` | Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. |
+| `/etc/keyd/laptop-keyboard.conf` | Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. Changes AltGr + an arrow key into Alt + the same arrow key. |
 | `/etc/libinput/local-overrides.quirks` | Tells libinput that the keyd virtual keyboard is internal. Without this file, libinput does not disable the touchpad while you type. |
 
 The keyd configuration applies only to the device ID `0001:0001`, which is the built-in keyboard. keyd does not change a USB or Bluetooth keyboard. keyd uses only one configuration file for a device, so all the changes for the built-in keyboard are in `laptop-keyboard.conf`.
+
+AltGr is the Right Alt key. By default, keyd binds it to `layer(altgr)`, and `altgr` is a modifier layer of keyd. The `[altgr]` section of `laptop-keyboard.conf` binds the four arrow keys in that layer. When you press AltGr+Left, keyd sends Alt+Left without AltGr. keyd keeps the other modifiers that you hold, so Shift+AltGr+Up gives Shift+Alt+Up. AltGr with other keys does not change. For example, AltGr+2 still gives `@` on the Finnish layout.
 
 Ubuntu 24.04 has no keyd package. `build.sh` downloads keyd 2.5.0 for Ubuntu 24.04 from `ppa:keyd-team/ppa`, the PPA of the Debian keyd maintainers, and compares its SHA-256 with the value in the script. The script does not add the PPA as an apt source, so keyd gets no automatic updates. Ubuntu 25.04 and later have keyd in the archive.
 
@@ -45,13 +47,18 @@ Test:
 - Hold the Copilot key and press a key that has a Super shortcut. The shortcut works.
 - Press and release the Left Alt key. The Activities overview opens.
 - Hold the Left Super (Windows) key and press F2. The "Run a Command" dialog opens, as with Alt+F2.
+- In a web browser, open a link, then hold AltGr and press Left. The browser goes back to the previous page, as with Alt+Left.
+- With the Finnish layout, hold AltGr and press 2. The `@` character appears.
 
 ## Limits
 
 - On the built-in keyboard, Left Shift alone and the Left Super key alone are 10 ms late, because keyd waits for the other keys of the Copilot key. After the swap, the Left Super key gives Alt, so Alt from that key is 10 ms late. A letter that you type with Left Shift is not late.
 - The release of the Copilot key includes a Left Shift release. Thus, if you hold the real Left Shift with the Copilot key, Shift can go up too early. Use Right Shift with the Copilot key.
 - If `/etc/libinput/local-overrides.quirks` exists before the install, dpkg asks which version to keep. Keep your file and add the section from `package/etc/libinput/local-overrides.quirks` to it.
-- Version 1.2 renames `/etc/keyd/copilot-key-super.conf` to `/etc/keyd/laptop-keyboard.conf`. If you changed the old file, the upgrade keeps your file as `laptop-keyboard.conf` and puts the file from the package in `laptop-keyboard.conf.dpkg-new`. keyd does not read the `.dpkg-new` file. Copy your changes into the `.dpkg-new` file, move it to `laptop-keyboard.conf` and restart keyd with `sudo systemctl restart keyd`.
+- Version 1.2 renames `/etc/keyd/copilot-key-super.conf` to `/etc/keyd/laptop-keyboard.conf`. If you changed the old file, the upgrade keeps your file as `laptop-keyboard.conf` and puts the file from the package in `laptop-keyboard.conf.dpkg-new`. keyd does not read the `.dpkg-new` file. Copy your changes into the `.dpkg-new` file, move it to `laptop-keyboard.conf` and restart keyd with `sudo systemctl restart keyd`. Until you do this, AltGr with an arrow key does not change.
+- When you press AltGr with an arrow key, keyd presses Alt, releases AltGr and then sends the arrow key. When you release the arrow key, keyd releases Alt and presses AltGr again. When you then release AltGr, keyd sends a Left Ctrl press before the AltGr release and a Left Ctrl release after it. keyd calls this the modifier guard. Thus a program that reacts when you press and release Ctrl alone also reacts to AltGr with an arrow key. For example, if the GNOME option "Locate Pointer" is on, GNOME shows the pointer. Do not set the keyd option `disable_modifier_guard` to remove the Ctrl press, because the option also applies to the Super and Alt keys.
+- AltGr with an arrow key gives Alt with the arrow key in all programs. For example, AltGr+Left in a web browser goes back one page, and Ctrl+AltGr+Left gives Ctrl+Alt+Left.
+- Only the built-in keyboard has this change. On a USB or Bluetooth keyboard, AltGr with an arrow key does not change.
 - If the built-in keyboard stops working correctly, press Backspace+Escape+Enter together. This key combination stops keyd.
 
 ## Go back
@@ -60,7 +67,7 @@ Test:
 sudo apt purge copilot-key-super keyd
 ```
 
-`apt remove copilot-key-super` keeps the two configuration files, so keyd still changes the Copilot key and the Alt and Super keys. Use `purge`.
+`apt remove copilot-key-super` keeps the two configuration files, so keyd still changes the keys of the built-in keyboard. Use `purge`.
 
 ## Files
 
