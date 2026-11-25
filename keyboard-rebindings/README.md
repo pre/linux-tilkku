@@ -1,4 +1,4 @@
-# copilot-key-super
+# keyboard-rebindings
 
 A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. On the laptop keyboard, AltGr with an arrow key gives Alt with that arrow key. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
 
@@ -33,13 +33,34 @@ just build
 
 The recipe runs `./build.sh`. The `.deb` files go to `build/`, which Git ignores.
 
+## Replace copilot-key-super
+
+copilot-key-super is the old name of this package. If the machine has the package copilot-key-super, purge it before you install keyboard-rebindings:
+
+```sh
+sudo apt purge copilot-key-super
+just install
+```
+
+The purge deletes `/etc/keyd/copilot-key-super.conf` and `/etc/libinput/local-overrides.quirks`. It does not remove keyd. Then `just install` installs `/etc/keyd/laptop-keyboard.conf` and `/etc/libinput/local-overrides.quirks` from keyboard-rebindings.
+
+If copilot-key-super is still installed, `just install` fails. apt exits with code 100, and dpkg shows this error:
+
+```text
+trying to overwrite '/etc/libinput/local-overrides.quirks', which is also in package copilot-key-super 1.1
+```
+
+apt does not install keyboard-rebindings. copilot-key-super and its files do not change. Purge copilot-key-super and run `just install` again.
+
+If you removed copilot-key-super with `apt remove`, its two configuration files stay. `just install` then gives no error, but `/etc/keyd/copilot-key-super.conf` stays next to `laptop-keyboard.conf`. keyd uses only one of the two files, and the file names do not set which file keyd uses. If keyd uses the old file, AltGr with an arrow key does not change. Run `sudo apt purge copilot-key-super` to delete the old file. The purge also starts keyd again. It does not delete `/etc/libinput/local-overrides.quirks`, because that file now belongs to keyboard-rebindings.
+
 ## Install
 
 ```sh
 just install
 ```
 
-The recipe builds the packages and then runs `sudo apt install ./build/*.deb`. This installs keyd and copilot-key-super. The keyd package starts `keyd.service`, and copilot-key-super starts it again so that keyd reads the configuration. Log out and log in to apply the libinput file.
+The recipe builds the packages and then runs `sudo apt install ./build/*.deb`. This installs keyd and keyboard-rebindings. The keyd package starts `keyd.service`, and keyboard-rebindings starts it again so that keyd reads the configuration. Log out and log in to apply the libinput file.
 
 Test:
 
@@ -55,7 +76,6 @@ Test:
 - On the built-in keyboard, Left Shift alone and the Left Super key alone are 10 ms late, because keyd waits for the other keys of the Copilot key. After the swap, the Left Super key gives Alt, so Alt from that key is 10 ms late. A letter that you type with Left Shift is not late.
 - The release of the Copilot key includes a Left Shift release. Thus, if you hold the real Left Shift with the Copilot key, Shift can go up too early. Use Right Shift with the Copilot key.
 - If `/etc/libinput/local-overrides.quirks` exists before the install, dpkg asks which version to keep. Keep your file and add the section from `package/etc/libinput/local-overrides.quirks` to it.
-- Version 1.2 renames `/etc/keyd/copilot-key-super.conf` to `/etc/keyd/laptop-keyboard.conf`. If you changed the old file, the upgrade keeps your file as `laptop-keyboard.conf` and puts the file from the package in `laptop-keyboard.conf.dpkg-new`. keyd does not read the `.dpkg-new` file. Copy your changes into the `.dpkg-new` file, move it to `laptop-keyboard.conf` and restart keyd with `sudo systemctl restart keyd`. Until you do this, AltGr with an arrow key does not change.
 - When you press AltGr with an arrow key, keyd presses Alt, releases AltGr and then sends the arrow key. When you release the arrow key, keyd releases Alt and presses AltGr again. When you then release AltGr, keyd sends a Left Ctrl press before the AltGr release and a Left Ctrl release after it. keyd calls this the modifier guard. Thus a program that reacts when you press and release Ctrl alone also reacts to AltGr with an arrow key. For example, if the GNOME option "Locate Pointer" is on, GNOME shows the pointer. Do not set the keyd option `disable_modifier_guard` to remove the Ctrl press, because the option also applies to the Super and Alt keys.
 - AltGr with an arrow key gives Alt with the arrow key in all programs. For example, AltGr+Left in a web browser goes back one page, and Ctrl+AltGr+Left gives Ctrl+Alt+Left.
 - Only the built-in keyboard has this change. On a USB or Bluetooth keyboard, AltGr with an arrow key does not change.
@@ -64,14 +84,14 @@ Test:
 ## Go back
 
 ```sh
-sudo apt purge copilot-key-super keyd
+sudo apt purge keyboard-rebindings keyd
 ```
 
-`apt remove copilot-key-super` keeps the two configuration files, so keyd still changes the keys of the built-in keyboard. Use `purge`.
+`apt remove keyboard-rebindings` keeps the two configuration files, so keyd still changes the keys of the built-in keyboard. Use `purge`.
 
 ## Files
 
-- `build.sh`: downloads the keyd package and builds the copilot-key-super package.
+- `build.sh`: downloads the keyd package and builds the keyboard-rebindings package.
 - `justfile`: the `just` recipes `build` and `install`. Run them in this directory.
-- `package/DEBIAN/`: the control file, the list of configuration files and the scripts. The scripts rename the configuration file of a version before 1.2, and start keyd again after an install and after a purge.
+- `package/DEBIAN/`: the control file, the list of configuration files and the scripts. The scripts start keyd again after an install and after a purge.
 - `package/etc/`: the two installed files.

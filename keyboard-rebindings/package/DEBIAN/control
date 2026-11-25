@@ -1,5 +1,5 @@
-Package: copilot-key-super
-Version: 1.2
+Package: keyboard-rebindings
+Version: 1.0
 Architecture: all
 Maintainer: Petrus Repo <petrus.repo@amd.com>
 Depends: keyd (>= 2.5.0)

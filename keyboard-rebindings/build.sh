@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the copilot-key-super package in build/ and downloads the keyd
+# Builds the keyboard-rebindings package in build/ and downloads the keyd
 # package that it depends on. See README.md.
 set -euo pipefail
 

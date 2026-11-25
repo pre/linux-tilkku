@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# keyd reads its configuration only when it starts.
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+    systemctl try-restart keyd.service || true
+fi

@@ -1,6 +1,0 @@
-#!/bin/sh
-set -e
-# Versions before 1.2 installed the keyd configuration as
-# copilot-key-super.conf. The helper call is also in postinst and postrm.
-dpkg-maintscript-helper mv_conffile /etc/keyd/copilot-key-super.conf \
-    /etc/keyd/laptop-keyboard.conf 1.2~ copilot-key-super -- "$@"

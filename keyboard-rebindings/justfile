@@ -2,7 +2,7 @@
 default:
     @just --list
 
-# Download the keyd package and build the copilot-key-super package in build/.
+# Download the keyd package and build the keyboard-rebindings package in build/.
 build:
     ./build.sh
 
