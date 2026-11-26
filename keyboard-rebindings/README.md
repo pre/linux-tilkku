@@ -126,7 +126,18 @@ Put a device ID in only one `.conf` file. You can also add the ID directly to `/
 - keyd keeps one key state for each `.conf` file. If you connect two keyboards with an ID in `apple-keyboard.conf` at the same time, AltGr on one keyboard and an arrow key on the other keyboard also give Alt with the arrow key.
 - The kernel driver hid-apple changes the keys that you press with fn before keyd gets them, for example fn+Left into Home. These keys do not change. keyd 2.5.0 sends the fn key itself with the key code 254, not with the code of the fn key. Thus a program that reacts to the fn key itself does not see it.
 - keyd 2.5.0 drops most keys that have a key code above 255, and writes `unsupported evdev code` with the code in its log. If a key of a keyboard that keyd changes does not work, look for this line in `journalctl -u keyd`.
-- If a keyboard stops working correctly, press Backspace+Escape+Enter together. This key combination stops keyd.
+
+## Stop keyd with the panic sequence
+
+If a keyboard stops working correctly, press Backspace+Escape+Enter together. keyd calls this key combination the panic sequence. keyd stops immediately, and the keyboards then send their keys with no change.
+
+keyd does not start again automatically. `systemctl is-active keyd` shows `failed`, and `journalctl -u keyd` has the line `FATAL ERROR: panic sequence detected`. To start keyd again:
+
+```sh
+sudo systemctl restart keyd
+```
+
+Then `systemctl is-active keyd` shows `active`.
 
 ## Go back
 
