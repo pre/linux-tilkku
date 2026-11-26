@@ -1,0 +1,15 @@
+# AltGr with an arrow key gives Alt with that arrow key. The .conf files
+# in this directory include this file. keyd does not read it alone,
+# because its name does not end in .conf.
+#
+# keyd copies this file into each file that includes it. Do not add an
+# [ids] section or an include line to this file.
+#
+# rightalt is layer(altgr) by default, so these bindings apply only while
+# AltGr is down. keyd sends Alt without AltGr and keeps the other held
+# modifiers. AltGr with other keys does not change.
+[altgr]
+left = A-left
+right = A-right
+up = A-up
+down = A-down

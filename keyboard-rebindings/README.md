@@ -1,6 +1,6 @@
 # keyboard-rebindings
 
-A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. On the laptop keyboard, AltGr with an arrow key gives Alt with that arrow key. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
+A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. On the laptop keyboard and on an Apple Magic Keyboard, AltGr with an arrow key gives Alt with that arrow key. The package makes no other changes to the Apple keyboard. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
 
 ## The fault
 
@@ -10,16 +10,27 @@ Thus the desktop gets Super+Shift+F23. A shortcut such as Super+C does not work 
 
 ## The fix
 
-[keyd](https://github.com/rvaiya/keyd) is a daemon that reads the keyboard device, changes the keys and sends them through a virtual keyboard. The package installs two files:
+[keyd](https://github.com/rvaiya/keyd) is a daemon that reads the keyboard device, changes the keys and sends them through a virtual keyboard. The package installs four files:
 
 | File | Function |
 |---|---|
-| `/etc/keyd/laptop-keyboard.conf` | Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. Changes AltGr + an arrow key into Alt + the same arrow key. |
+| `/etc/keyd/laptop-keyboard.conf` | For the built-in keyboard. Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. Includes `altgr-arrows`. |
+| `/etc/keyd/apple-keyboard.conf` | For the Apple Magic Keyboard. Includes `altgr-arrows` and has no other changes. |
+| `/etc/keyd/altgr-arrows` | Changes AltGr + an arrow key into Alt + the same arrow key. The two `.conf` files include it. |
 | `/etc/libinput/local-overrides.quirks` | Tells libinput that the keyd virtual keyboard is internal. Without this file, libinput does not disable the touchpad while you type. |
 
-The keyd configuration applies only to the device ID `0001:0001`, which is the built-in keyboard. keyd does not change a USB or Bluetooth keyboard. keyd uses only one configuration file for a device, so all the changes for the built-in keyboard are in `laptop-keyboard.conf`.
+keyd uses only one configuration file for a device. The `[ids]` section of each `.conf` file sets the devices that the file changes:
 
-AltGr is the Right Alt key. By default, keyd binds it to `layer(altgr)`, and `altgr` is a modifier layer of keyd. The `[altgr]` section of `laptop-keyboard.conf` binds the four arrow keys in that layer. When you press AltGr+Left, keyd sends Alt+Left without AltGr. keyd keeps the other modifiers that you hold, so Shift+AltGr+Up gives Shift+Alt+Up. AltGr with other keys does not change. For example, AltGr+2 still gives `@` on the Finnish layout.
+- `laptop-keyboard.conf` changes the device ID `0001:0001`, which is the built-in keyboard.
+- `apple-keyboard.conf` changes the device IDs `004c:0267` and `05ac:0267`. `004c:0267` is the Apple Magic Keyboard on Bluetooth, from the keyd log. `05ac:0267` is the same keyboard on a USB cable. This second ID is not tested. It is an inference from the IDs of the Magic Trackpad, `004c:0265` on Bluetooth and `05ac:0265` on USB. The kernel driver hid-apple also lists the product `0267` with the vendor `05ac` on USB.
+
+keyd does not change other devices. For example, the Magic Trackpad does not change.
+
+The two `.conf` files need the same `[altgr]` section, so the section is in `altgr-arrows`. Each `.conf` file has the line `include altgr-arrows`. keyd reads only the files in `/etc/keyd` that have the extension `.conf`, so it does not read `altgr-arrows` as a configuration file. An included file must have no file extension.
+
+keyd also finds a keyboard that connects after keyd starts, for example when a Bluetooth keyboard connects again. You do not have to start keyd again.
+
+AltGr is the Right Alt key. On the Apple keyboard, it is the right Option key. By default, keyd binds AltGr to `layer(altgr)`, and `altgr` is a modifier layer of keyd. The `[altgr]` section in `altgr-arrows` binds the four arrow keys in that layer. When you press AltGr+Left, keyd sends Alt+Left without AltGr. keyd keeps the other modifiers that you hold, so Shift+AltGr+Up gives Shift+Alt+Up. AltGr with other keys does not change. For example, AltGr+2 still gives `@` on the Finnish layout.
 
 Ubuntu 24.04 has no keyd package. `build.sh` downloads keyd 2.5.0 for Ubuntu 24.04 from `ppa:keyd-team/ppa`, the PPA of the Debian keyd maintainers, and compares its SHA-256 with the value in the script. The script does not add the PPA as an apt source, so keyd gets no automatic updates. Ubuntu 25.04 and later have keyd in the archive.
 
@@ -42,7 +53,7 @@ sudo apt purge copilot-key-super
 just install
 ```
 
-The purge deletes `/etc/keyd/copilot-key-super.conf` and `/etc/libinput/local-overrides.quirks`. It does not remove keyd. Then `just install` installs `/etc/keyd/laptop-keyboard.conf` and `/etc/libinput/local-overrides.quirks` from keyboard-rebindings.
+The purge deletes `/etc/keyd/copilot-key-super.conf` and `/etc/libinput/local-overrides.quirks`. It does not remove keyd. Then `just install` installs the files of keyboard-rebindings.
 
 If copilot-key-super is still installed, `just install` fails. apt exits with code 100, and dpkg shows this error:
 
@@ -52,7 +63,7 @@ trying to overwrite '/etc/libinput/local-overrides.quirks', which is also in pac
 
 apt does not install keyboard-rebindings. copilot-key-super and its files do not change. Purge copilot-key-super and run `just install` again.
 
-If you removed copilot-key-super with `apt remove`, its two configuration files stay. `just install` then gives no error, but `/etc/keyd/copilot-key-super.conf` stays next to `laptop-keyboard.conf`. keyd uses only one of the two files, and the file names do not set which file keyd uses. If keyd uses the old file, AltGr with an arrow key does not change. Run `sudo apt purge copilot-key-super` to delete the old file. The purge also starts keyd again. It does not delete `/etc/libinput/local-overrides.quirks`, because that file now belongs to keyboard-rebindings.
+If you removed copilot-key-super with `apt remove`, its two configuration files stay. `just install` then gives no error, but `/etc/keyd/copilot-key-super.conf` stays next to `laptop-keyboard.conf`. keyd uses only one of the two files, and the file names do not set which file keyd uses. If keyd uses the old file, AltGr with an arrow key does not change on the built-in keyboard. Run `sudo apt purge copilot-key-super` to delete the old file. The purge also starts keyd again. It does not delete `/etc/libinput/local-overrides.quirks`, because that file now belongs to keyboard-rebindings.
 
 ## Install
 
@@ -62,7 +73,9 @@ just install
 
 The recipe builds the packages and then runs `sudo apt install ./build/*.deb`. This installs keyd and keyboard-rebindings. The keyd package starts `keyd.service`, and keyboard-rebindings starts it again so that keyd reads the configuration. Log out and log in to apply the libinput file.
 
-Test:
+If an earlier version of keyboard-rebindings is installed, `just install` replaces it. If you did not change the configuration files, dpkg asks no questions.
+
+Test on the built-in keyboard:
 
 - Press and release the Copilot key. The Activities overview opens, as with the Super key.
 - Hold the Copilot key and press a key that has a Super shortcut. The shortcut works.
@@ -71,6 +84,36 @@ Test:
 - In a web browser, open a link, then hold AltGr and press Left. The browser goes back to the previous page, as with Alt+Left.
 - With the Finnish layout, hold AltGr and press 2. The `@` character appears.
 
+Test on the Apple Magic Keyboard:
+
+- In a web browser, open a link, then hold AltGr (the right Option key) and press Left. The browser goes back to the previous page.
+- Press and release the left Command key. The Activities overview opens. The Alt and Super keys do not change places.
+- With the Finnish layout, hold AltGr and press 2. The `@` character appears.
+
+To see which configuration file keyd uses for each device, read the keyd log:
+
+```sh
+journalctl -u keyd -b | grep DEVICE
+```
+
+keyd writes a `DEVICE: match` line for each device that it changes, with the device ID and the file. For the Apple keyboard, the line is similar to this:
+
+```text
+DEVICE: match    004c:0267:1234abcd  /etc/keyd/apple-keyboard.conf	(<keyboard name>)
+```
+
+If the line for the Apple keyboard is `DEVICE: ignoring 004c:0267:...`, keyd does not use `apple-keyboard.conf`. Run `sudo systemctl restart keyd`. If the log has the line `WARNING: failed to resolve include path: altgr-arrows`, `/etc/keyd/altgr-arrows` is missing, and AltGr with an arrow key does not change.
+
+## Add a keyboard
+
+To give the AltGr change to one more keyboard, add its device ID to the `[ids]` section of `apple-keyboard.conf`. Other Apple keyboards, for example a Magic Keyboard with Touch ID or with a numeric keypad, have other IDs.
+
+1. Find the ID. Run `sudo keyd.rvaiya monitor`, press a key on the keyboard and read the ID in the line. Press Ctrl+C to stop the command. You can also find the ID in the `DEVICE: ignoring` line of the keyboard in `journalctl -u keyd`.
+2. The ID has three parts, for example `004c:0267:1234abcd`. Use only the first two parts, which are the vendor and the product. keyd calculates the third part from the device name, so the third part changes when the name changes.
+3. Add the ID to `package/etc/keyd/apple-keyboard.conf` on a new line, then run `just install`.
+
+Put a device ID in only one `.conf` file. You can also add the ID directly to `/etc/keyd/apple-keyboard.conf` and run `sudo systemctl restart keyd`. Then dpkg asks at the next upgrade which version of the file to keep.
+
 ## Limits
 
 - On the built-in keyboard, Left Shift alone and the Left Super key alone are 10 ms late, because keyd waits for the other keys of the Copilot key. After the swap, the Left Super key gives Alt, so Alt from that key is 10 ms late. A letter that you type with Left Shift is not late.
@@ -78,8 +121,12 @@ Test:
 - If `/etc/libinput/local-overrides.quirks` exists before the install, dpkg asks which version to keep. Keep your file and add the section from `package/etc/libinput/local-overrides.quirks` to it.
 - When you press AltGr with an arrow key, keyd presses Alt, releases AltGr and then sends the arrow key. When you release the arrow key, keyd releases Alt and presses AltGr again. When you then release AltGr, keyd sends a Left Ctrl press before the AltGr release and a Left Ctrl release after it. keyd calls this the modifier guard. Thus a program that reacts when you press and release Ctrl alone also reacts to AltGr with an arrow key. For example, if the GNOME option "Locate Pointer" is on, GNOME shows the pointer. Do not set the keyd option `disable_modifier_guard` to remove the Ctrl press, because the option also applies to the Super and Alt keys.
 - AltGr with an arrow key gives Alt with the arrow key in all programs. For example, AltGr+Left in a web browser goes back one page, and Ctrl+AltGr+Left gives Ctrl+Alt+Left.
-- Only the built-in keyboard has this change. On a USB or Bluetooth keyboard, AltGr with an arrow key does not change.
-- If the built-in keyboard stops working correctly, press Backspace+Escape+Enter together. This key combination stops keyd.
+- Only the built-in keyboard and the keyboards in the `[ids]` section of `apple-keyboard.conf` have this change. On other keyboards, AltGr with an arrow key does not change.
+- keyd sends the keys of the Apple keyboard through the keyd virtual keyboard, and `local-overrides.quirks` tells libinput that this keyboard is internal. Thus libinput also disables the touchpad of the laptop while you type on the Apple keyboard.
+- keyd keeps one key state for each `.conf` file. If you connect two keyboards with an ID in `apple-keyboard.conf` at the same time, AltGr on one keyboard and an arrow key on the other keyboard also give Alt with the arrow key.
+- The kernel driver hid-apple changes the keys that you press with fn before keyd gets them, for example fn+Left into Home. These keys do not change. keyd 2.5.0 sends the fn key itself with the key code 254, not with the code of the fn key. Thus a program that reacts to the fn key itself does not see it.
+- keyd 2.5.0 drops most keys that have a key code above 255, and writes `unsupported evdev code` with the code in its log. If a key of a keyboard that keyd changes does not work, look for this line in `journalctl -u keyd`.
+- If a keyboard stops working correctly, press Backspace+Escape+Enter together. This key combination stops keyd.
 
 ## Go back
 
@@ -87,11 +134,11 @@ Test:
 sudo apt purge keyboard-rebindings keyd
 ```
 
-`apt remove keyboard-rebindings` keeps the two configuration files, so keyd still changes the keys of the built-in keyboard. Use `purge`.
+`apt remove keyboard-rebindings` keeps the configuration files, so keyd still changes the keys of the built-in keyboard and of the Apple keyboard. Use `purge`.
 
 ## Files
 
 - `build.sh`: downloads the keyd package and builds the keyboard-rebindings package.
 - `justfile`: the `just` recipes `build` and `install`. Run them in this directory.
 - `package/DEBIAN/`: the control file, the list of configuration files and the scripts. The scripts start keyd again after an install and after a purge.
-- `package/etc/`: the two installed files.
+- `package/etc/`: the installed files.

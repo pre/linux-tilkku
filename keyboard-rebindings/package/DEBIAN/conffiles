@@ -1,2 +1,4 @@
+/etc/keyd/altgr-arrows
+/etc/keyd/apple-keyboard.conf
 /etc/keyd/laptop-keyboard.conf
 /etc/libinput/local-overrides.quirks
