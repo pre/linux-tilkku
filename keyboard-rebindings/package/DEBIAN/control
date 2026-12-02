@@ -1,5 +1,5 @@
 Package: keyboard-rebindings
-Version: 1.1
+Version: 1.2
 Architecture: all
 Maintainer: Petrus Repo <petrus.repo@amd.com>
 Depends: keyd (>= 2.5.0)
@@ -10,8 +10,10 @@ Description: Change the Copilot, Alt, Super and AltGr keys of some keyboards
  F23 together. This package adds a keyd configuration that changes the
  three keys into one Left Super key. The configuration also swaps the
  Left Alt key and the Left Super key, as on an Apple keyboard, and
- changes AltGr with an arrow key into Alt with that arrow key. These
- changes apply only to the built-in keyboard. A second keyd configuration
- gives the same AltGr change on an Apple Magic Keyboard, with no other
- change. The package also tells libinput that the keyd virtual keyboard
- is internal, so that the touchpad stays disabled while you type.
+ changes AltGr with an arrow key into Alt with that arrow key. The Page
+ Up and Page Down keys give Left and Right, and AltGr with some keys
+ gives Home, End and Delete. These changes apply only to the built-in
+ keyboard. A second keyd configuration gives the same AltGr change on an
+ Apple Magic Keyboard, with no other change. The package also tells
+ libinput that the keyd virtual keyboard is internal, so that the
+ touchpad stays disabled while you type.

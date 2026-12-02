@@ -1,6 +1,6 @@
 # keyboard-rebindings
 
-A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. On the laptop keyboard and on an Apple Magic Keyboard, AltGr with an arrow key gives Alt with that arrow key. The package makes no other changes to the Apple keyboard. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
+A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. On the laptop keyboard and on an Apple Magic Keyboard, AltGr with an arrow key gives Alt with that arrow key. On the laptop keyboard, the Page Up and Page Down keys give Left and Right, and AltGr gives Home, End and Delete with some keys. The package makes no other changes to the Apple keyboard. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
 
 ## The fault
 
@@ -14,7 +14,7 @@ Thus the desktop gets Super+Shift+F23. A shortcut such as Super+C does not work 
 
 | File | Function |
 |---|---|
-| `/etc/keyd/laptop-keyboard.conf` | For the built-in keyboard. Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. Includes `altgr-arrows`. |
+| `/etc/keyd/laptop-keyboard.conf` | For the built-in keyboard. Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. Changes Page Up and Page Down into Left and Right. Includes `altgr-arrows`, and then adds AltGr bindings for Home, End and Delete. |
 | `/etc/keyd/apple-keyboard.conf` | For the Apple Magic Keyboard. Includes `altgr-arrows` and has no other changes. |
 | `/etc/keyd/altgr-arrows` | Changes AltGr + an arrow key into Alt + the same arrow key. The two `.conf` files include it. |
 | `/etc/libinput/local-overrides.quirks` | Tells libinput that the keyd virtual keyboard is internal. Without this file, libinput does not disable the touchpad while you type. |
@@ -31,6 +31,25 @@ The two `.conf` files need the same `[altgr]` section, so the section is in `alt
 keyd also finds a keyboard that connects after keyd starts, for example when a Bluetooth keyboard connects again. You do not have to start keyd again.
 
 AltGr is the Right Alt key. On the Apple keyboard, it is the right Option key. By default, keyd binds AltGr to `layer(altgr)`, and `altgr` is a modifier layer of keyd. The `[altgr]` section in `altgr-arrows` binds the four arrow keys in that layer. When you press AltGr+Left, keyd sends Alt+Left without AltGr. keyd keeps the other modifiers that you hold, so Shift+AltGr+Up gives Shift+Alt+Up. AltGr with other keys does not change. For example, AltGr+2 still gives `@` on the Finnish layout.
+
+## Page Up, Page Down, Home, End and Delete on the laptop keyboard
+
+On the built-in keyboard, the Page Up key is above the Left key, and the Page Down key is above the Right key. `laptop-keyboard.conf` changes these keys:
+
+| Keys | Result |
+|---|---|
+| Page Up | Left |
+| Page Down | Right |
+| AltGr + Page Up key | Home |
+| AltGr + Page Down key | End |
+| AltGr + Backspace | Delete |
+| AltGr + an arrow key | Alt + the same arrow key, as before |
+
+The fn key of the laptop cannot do these changes. The keyboard firmware sends no key code for fn alone, and fn with Left, Right, Backspace, Page Up or Page Down sends the same key code as the key alone. Thus keyd cannot see the fn key. AltGr is the nearest modifier that has free bindings.
+
+`laptop-keyboard.conf` has a second `[altgr]` section after the line `include altgr-arrows`. keyd 2.5.0 adds the bindings of a repeated section to the same layer. The section is only in `laptop-keyboard.conf`, so the Apple keyboard does not get these bindings. In the `[altgr]` section, `pageup` and `pagedown` are the physical keys, not the Left and Right that `[main]` gives.
+
+keyd keeps the other modifiers that you hold. Shift + the Page Up key gives Shift+Left, and Shift+AltGr + the Page Up key gives Shift+Home.
 
 Ubuntu 24.04 has no keyd package. `build.sh` downloads keyd 2.5.0 for Ubuntu 24.04 from `ppa:keyd-team/ppa`, the PPA of the Debian keyd maintainers, and compares its SHA-256 with the value in the script. The script does not add the PPA as an apt source, so keyd gets no automatic updates. Ubuntu 25.04 and later have keyd in the archive.
 
@@ -82,6 +101,9 @@ Test on the built-in keyboard:
 - Press and release the Left Alt key. The Activities overview opens.
 - Hold the Left Super (Windows) key and press F2. The "Run a Command" dialog opens, as with Alt+F2.
 - In a web browser, open a link, then hold AltGr and press Left. The browser goes back to the previous page, as with Alt+Left.
+- In a text editor, press Page Up. The cursor moves one character to the left. Press Page Down. The cursor moves one character to the right.
+- Hold AltGr and press the Page Up key. The cursor moves to the start of the line. Hold AltGr and press the Page Down key. The cursor moves to the end of the line.
+- Hold AltGr and press Backspace. The character on the right of the cursor is deleted.
 - With the Finnish layout, hold AltGr and press 2. The `@` character appears.
 
 Test on the Apple Magic Keyboard:
@@ -121,6 +143,8 @@ Put a device ID in only one `.conf` file. You can also add the ID directly to `/
 - If `/etc/libinput/local-overrides.quirks` exists before the install, dpkg asks which version to keep. Keep your file and add the section from `package/etc/libinput/local-overrides.quirks` to it.
 - When you press AltGr with an arrow key, keyd presses Alt, releases AltGr and then sends the arrow key. When you release the arrow key, keyd releases Alt and presses AltGr again. When you then release AltGr, keyd sends a Left Ctrl press before the AltGr release and a Left Ctrl release after it. keyd calls this the modifier guard. Thus a program that reacts when you press and release Ctrl alone also reacts to AltGr with an arrow key. For example, if the GNOME option "Locate Pointer" is on, GNOME shows the pointer. Do not set the keyd option `disable_modifier_guard` to remove the Ctrl press, because the option also applies to the Super and Alt keys.
 - AltGr with an arrow key gives Alt with the arrow key in all programs. For example, AltGr+Left in a web browser goes back one page, and Ctrl+AltGr+Left gives Ctrl+Alt+Left.
+- For AltGr with the Page Up key, the Page Down key or Backspace, keyd releases AltGr before it sends the new key, and sends a Left Ctrl press and release around the AltGr release. Ctrl is up when the new key arrives, so the program gets Home, End or Delete with no modifier. The Ctrl tap is the modifier guard of the item above.
+- The built-in keyboard has no Page Up and Page Down keys. Ctrl + the Page Up key gives Ctrl+Left, which moves one word to the left. Thus Ctrl+Page Up and Ctrl+Page Down, which change the tab in many programs, are not available on the built-in keyboard. Use Ctrl+Tab and Ctrl+Shift+Tab to change the tab.
 - Only the built-in keyboard and the keyboards in the `[ids]` section of `apple-keyboard.conf` have this change. On other keyboards, AltGr with an arrow key does not change.
 - keyd sends the keys of the Apple keyboard through the keyd virtual keyboard, and `local-overrides.quirks` tells libinput that this keyboard is internal. Thus libinput also disables the touchpad of the laptop while you type on the Apple keyboard.
 - keyd keeps one key state for each `.conf` file. If you connect two keyboards with an ID in `apple-keyboard.conf` at the same time, AltGr on one keyboard and an arrow key on the other keyboard also give Alt with the arrow key.
