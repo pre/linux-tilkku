@@ -1,6 +1,6 @@
 # keyboard-rebindings
 
-A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. On the laptop keyboard and on an Apple Magic Keyboard, AltGr with an arrow key gives Alt with that arrow key. On the laptop keyboard, the Page Up and Page Down keys give Left and Right, and AltGr gives Home, End and Delete with some keys. The package makes no other changes to the Apple keyboard. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
+A Debian package that makes the Copilot key of a laptop keyboard a Super key, which is the Windows key. The package also swaps the Left Alt key and the Left Super key of the laptop keyboard, so that the order is the same as on an Apple keyboard. On the laptop keyboard and on an Apple Magic Keyboard, AltGr with an arrow key gives Alt with that arrow key. On the laptop keyboard, the Page Up and Page Down keys give Left and Right, and AltGr gives Home, End and Delete with some keys. In Firefox, Chrome and Edge, Super+Alt+Left and Super+Alt+Right select the tab on the left and on the right, on both keyboards. The package makes no other changes to the Apple keyboard. It is for Ubuntu 24.04 on an HP ZBook Ultra G1a.
 
 ## The fault
 
@@ -10,12 +10,12 @@ Thus the desktop gets Super+Shift+F23. A shortcut such as Super+C does not work 
 
 ## The fix
 
-[keyd](https://github.com/rvaiya/keyd) is a daemon that reads the keyboard device, changes the keys and sends them through a virtual keyboard. The package installs four files:
+[keyd](https://github.com/rvaiya/keyd) is a daemon that reads the keyboard device, changes the keys and sends them through a virtual keyboard. The package installs these configuration files:
 
 | File | Function |
 |---|---|
-| `/etc/keyd/laptop-keyboard.conf` | For the built-in keyboard. Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. Changes Page Up and Page Down into Left and Right. Includes `altgr-arrows`, and then adds AltGr bindings for Home, End and Delete. |
-| `/etc/keyd/apple-keyboard.conf` | For the Apple Magic Keyboard. Includes `altgr-arrows` and has no other changes. |
+| `/etc/keyd/laptop-keyboard.conf` | For the built-in keyboard. Changes Left Shift + Left Super + F23, pressed together, into one Left Super key. Swaps the Left Alt key and the Left Super key. Changes Page Up and Page Down into Left and Right. Includes `altgr-arrows`, and then adds AltGr bindings for Home, End and Delete. Has an empty `[meta+alt]` layer for keyd-application-mapper. |
+| `/etc/keyd/apple-keyboard.conf` | For the Apple Magic Keyboard. Includes `altgr-arrows` and has an empty `[meta+alt]` layer for keyd-application-mapper. It has no other changes. |
 | `/etc/keyd/altgr-arrows` | Changes AltGr + an arrow key into Alt + the same arrow key. The two `.conf` files include it. |
 | `/etc/libinput/local-overrides.quirks` | Tells libinput that the keyd virtual keyboard is internal. Without this file, libinput does not disable the touchpad while you type. |
 
@@ -54,6 +54,53 @@ keyd keeps the other modifiers that you hold. Shift + the Page Up key gives Shif
 Ubuntu 24.04 has no keyd package. `build.sh` downloads keyd 2.5.0 for Ubuntu 24.04 from `ppa:keyd-team/ppa`, the PPA of the Debian keyd maintainers, and compares its SHA-256 with the value in the script. The script does not add the PPA as an apt source, so keyd gets no automatic updates. Ubuntu 25.04 and later have keyd in the archive.
 
 The Debian package names the keyd command `keyd.rvaiya`, not `keyd`. The service is `keyd.service`.
+
+## Select a browser tab with Super+Alt and an arrow key
+
+In Firefox, Chrome and Edge, Super+Alt+Left selects the tab on the left, and Super+Alt+Right selects the tab on the right. Cmd+Option+Left and Cmd+Option+Right do the same on macOS. On the Apple keyboard, Super is the Command key and Alt is the Option key. On the laptop keyboard, the swap makes the Left Alt key Super and the Left Super key Alt.
+
+Other applications do not change. For example, a terminal still gets Super+Alt+Left. A binding in a `.conf` file applies to all applications, so the package uses keyd-application-mapper. The mapper changes the keyd bindings when the focus moves to a different window.
+
+| File | Function |
+|---|---|
+| `/usr/share/gnome-shell/extensions/keyd` | A link to the keyd GNOME extension `/usr/share/keyd/gnome-extension-45`, which is in the keyd package. When GNOME Shell enables the extension, the extension starts the mapper. When the focused application changes, the extension tells the mapper the class and the title of the focused window. |
+| `/usr/bin/keyd-application-mapper` | The mapper script of keyd 2.5.0. The keyd package does not include it. At each focus change, the script runs `keyd.rvaiya bind reset` with the bindings in `~/.config/keyd/app.conf` for the class of the window. The script of keyd 2.5.0 runs `keyd`. This copy runs `keyd.rvaiya`, and has no other change. |
+| `/usr/share/keyboard-rebindings/app.conf` | The bindings for Firefox, Chrome and Edge. `just user-setup` makes `~/.config/keyd/app.conf` a link to this file. |
+| `[meta+alt]` in the two `.conf` files | An empty layer. `keyd bind` can add keys only to a layer that the configuration has. Without this layer, keyd refuses the bindings of the mapper. |
+
+The browsers select the tab with Ctrl+Page Up and Ctrl+Page Down, so `app.conf` has the bindings `meta+alt.left = C-pageup` and `meta+alt.right = C-pagedown`. keyd releases Super and Alt before it sends Ctrl+Page Up. When you release Super, keyd sends a Left Ctrl press and release around the Super release (the modifier guard), so the Activities overview does not open.
+
+The mapper sends the bindings to keyd through the socket `/run/keyd.socket`. The owner of the socket is `root:keyd` and its mode is `0660`. Thus your user must be in the group `keyd`.
+
+To start the function after `just install`:
+
+1. Add your user to the group `keyd`. Do this one time:
+
+   ```sh
+   sudo usermod -aG keyd "$USER"
+   ```
+
+   Make sure that `grep '^keyd:' /etc/group` shows your user.
+2. Log out and log in. The new session gets the group `keyd`. On Wayland, GNOME Shell also finds a new extension only after a new login.
+3. Run `just user-setup`. The recipe stops if the session is not in the group `keyd`, or if `~/.config/keyd/app.conf` is a different file. Otherwise, it makes the link and enables the extension. The extension starts the mapper immediately, and starts it again at each login.
+
+Test:
+
+- `pgrep -af keyd-application-mapper` shows one process.
+- In Firefox, Chrome and Edge, open three tabs. Hold Super+Alt and press Left and Right. The selected tab changes.
+- In a terminal, Super+Alt+Left does the same as before.
+
+The mapper writes its log to `~/.config/keyd/app.log`. If the mapper cannot use the socket, the log has the error of `keyd.rvaiya`. To see the class of each window, stop the mapper with `pkill -f keyd-application-mapper` and run `keyd-application-mapper -v`. Move the focus to the window and read the class in the output. Press Ctrl+C, then run `gnome-extensions disable keyd` and `gnome-extensions enable keyd` to start the mapper again.
+
+The mapper changes each character of the class that is not a letter or a digit to `-`. The sections of `app.conf` are `[firefox*]`, `[google-chrome*]` and `[microsoft-edge*]`. The class of the Firefox snap is `firefox_firefox`, which becomes `firefox-firefox`.
+
+To add bindings for other applications, replace the link with a copy, and then edit the copy:
+
+```sh
+cp --remove-destination /usr/share/keyboard-rebindings/app.conf ~/.config/keyd/app.conf
+```
+
+At each focus change, the mapper reads `app.conf` again if the time of the file changed. A package upgrade does not change the copy.
 
 ## Build
 
@@ -144,7 +191,11 @@ Put a device ID in only one `.conf` file. You can also add the ID directly to `/
 - When you press AltGr with an arrow key, keyd presses Alt, releases AltGr and then sends the arrow key. When you release the arrow key, keyd releases Alt and presses AltGr again. When you then release AltGr, keyd sends a Left Ctrl press before the AltGr release and a Left Ctrl release after it. keyd calls this the modifier guard. Thus a program that reacts when you press and release Ctrl alone also reacts to AltGr with an arrow key. For example, if the GNOME option "Locate Pointer" is on, GNOME shows the pointer. Do not set the keyd option `disable_modifier_guard` to remove the Ctrl press, because the option also applies to the Super and Alt keys.
 - AltGr with an arrow key gives Alt with the arrow key in all programs. For example, AltGr+Left in a web browser goes back one page, and Ctrl+AltGr+Left gives Ctrl+Alt+Left.
 - For AltGr with the Page Up key, the Page Down key or Backspace, keyd releases AltGr before it sends the new key, and sends a Left Ctrl press and release around the AltGr release. Ctrl is up when the new key arrives, so the program gets Home, End or Delete with no modifier. The Ctrl tap is the modifier guard of the item above.
-- The built-in keyboard has no Page Up and Page Down keys. Ctrl + the Page Up key gives Ctrl+Left, which moves one word to the left. Thus Ctrl+Page Up and Ctrl+Page Down, which change the tab in many programs, are not available on the built-in keyboard. Use Ctrl+Tab and Ctrl+Shift+Tab to change the tab.
+- The built-in keyboard has no Page Up and Page Down keys. Ctrl + the Page Up key gives Ctrl+Left, which moves one word to the left. Thus Ctrl+Page Up and Ctrl+Page Down, which change the tab in many programs, are not available on the built-in keyboard. Use Ctrl+Tab and Ctrl+Shift+Tab to change the tab. In Firefox, Chrome and Edge, you can also use Super+Alt+Left and Super+Alt+Right.
+- The keyd GNOME extension supports only GNOME 45 and 46. Ubuntu 24.04 has GNOME 46. With a later GNOME, the extension and the mapper do not start, and no error shows.
+- `keyd bind` changes only the memory of keyd. After `sudo systemctl restart keyd`, the browser bindings come back at the next change of the focused application.
+- Super+AltGr+Left gives Super+Alt+Left from `altgr-arrows`. keyd does not change its own output again, so the tab does not change. Use the left Alt key.
+- A member of the group `keyd` can bind keys and send keys through keyd. The keyd manual tells you to treat the group `keyd` as the group `wheel`. A member of the group `input` can already read and send keys through `/dev/input`.
 - Only the built-in keyboard and the keyboards in the `[ids]` section of `apple-keyboard.conf` have this change. On other keyboards, AltGr with an arrow key does not change.
 - keyd sends the keys of the Apple keyboard through the keyd virtual keyboard, and `local-overrides.quirks` tells libinput that this keyboard is internal. Thus libinput also disables the touchpad of the laptop while you type on the Apple keyboard.
 - keyd keeps one key state for each `.conf` file. If you connect two keyboards with an ID in `apple-keyboard.conf` at the same time, AltGr on one keyboard and an arrow key on the other keyboard also give Alt with the arrow key.
@@ -171,9 +222,12 @@ sudo apt purge keyboard-rebindings keyd
 
 `apt remove keyboard-rebindings` keeps the configuration files, so keyd still changes the keys of the built-in keyboard and of the Apple keyboard. Use `purge`.
 
+The purge does not change the files in your home directory. Before the purge, run `gnome-extensions disable keyd` and `rm ~/.config/keyd/app.conf`. The mapper stops when the extension is disabled.
+
 ## Files
 
 - `build.sh`: downloads the keyd package and builds the keyboard-rebindings package.
-- `justfile`: the `just` recipes `build` and `install`. Run them in this directory.
+- `justfile`: the `just` recipes `build`, `install` and `user-setup`. Run them in this directory.
 - `package/DEBIAN/`: the control file, the list of configuration files and the scripts. The scripts start keyd again after an install and after a purge.
-- `package/etc/`: the installed files.
+- `package/etc/`: the installed configuration files.
+- `package/usr/`: keyd-application-mapper, the link to the keyd GNOME extension, `app.conf`, and the license of keyd in `copyright`.

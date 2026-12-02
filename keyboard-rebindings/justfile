@@ -9,3 +9,21 @@ build:
 # Build the packages, then install them with apt.
 install: build
     sudo apt install ./build/*.deb
+
+# Link ~/.config/keyd/app.conf to the package file and enable the keyd GNOME extension.
+user-setup:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src=/usr/share/keyboard-rebindings/app.conf
+    conf="$HOME/.config/keyd/app.conf"
+    if ! id -nG | tr ' ' '\n' | grep -qx keyd; then
+        echo "This session is not in the group keyd. Run 'sudo usermod -aG keyd $USER', then log out and log in." >&2
+        exit 1
+    fi
+    if [ -e "$conf" ] && [ "$(readlink "$conf")" != "$src" ]; then
+        echo "$conf exists. Add the sections of $src to it, or remove it." >&2
+        exit 1
+    fi
+    mkdir -p "$(dirname "$conf")"
+    ln -sfn "$src" "$conf"
+    gnome-extensions enable keyd
