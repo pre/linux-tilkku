@@ -1,0 +1,32 @@
+# List the recipes.
+default:
+    @just --list
+
+# Build the magic-trackpad-jitter package in build/.
+build:
+    mkdir -p build
+    rm -f build/*.deb
+    dpkg-deb --build --root-owner-group package build
+
+# Build the package, then install it with apt.
+install: build
+    sudo apt install ./build/*.deb
+
+# Show the fuzz values that udev gives to libinput for each Magic Trackpad 2.
+check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    found=0
+    for sys in /sys/class/input/event*; do
+        case "$(cat "$sys/device/modalias")" in
+            input:b0005v004Cp0265*|input:b0003v05ACp0265*) ;;
+            *) continue ;;
+        esac
+        dev="/dev/input/$(basename "$sys")"
+        props="$(udevadm info -q property -n "$dev")"
+        grep -qx 'ID_INPUT_TOUCHPAD=1' <<<"$props" || continue
+        found=1
+        echo "$dev $(cat "$sys/device/uniq")"
+        grep '^LIBINPUT_FUZZ_' <<<"$props" || echo "  No LIBINPUT_FUZZ values. Switch the trackpad off and on."
+    done
+    [ "$found" = 1 ] || echo "No Magic Trackpad 2 is connected."
