@@ -12,6 +12,11 @@ build:
 install: build
     sudo apt install ./build/*.deb
 
+# Remove the package with apt.
+uninstall:
+    sudo apt purge magic-trackpad-jitter
+    @echo "Switch each trackpad off and on to stop the jitter filter."
+
 # Show the fuzz values that udev gives to libinput for each Magic Trackpad 2.
 check:
     #!/usr/bin/env bash

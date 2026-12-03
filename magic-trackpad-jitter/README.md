@@ -78,13 +78,13 @@ If the pointer does not follow a slow, small movement of the finger, make the ma
 ## Go back
 
 ```sh
-sudo apt purge magic-trackpad-jitter
+just uninstall
 ```
 
-The udev trigger runs `systemd-hwdb update` again. Switch each trackpad off and on.
+The recipe runs `sudo apt purge magic-trackpad-jitter`. The udev trigger runs `systemd-hwdb update` again. Switch each trackpad off and on. Then `just check` shows `No LIBINPUT_FUZZ values` for each trackpad.
 
 ## Files
 
-- `justfile`: the `just` recipes `build`, `install` and `check`. Run them in this directory.
+- `justfile`: the `just` recipes `build`, `install`, `uninstall` and `check`. Run them in this directory.
 - `package/DEBIAN/control`: the control file.
 - `package/usr/lib/udev/hwdb.d/61-magic-trackpad-jitter.hwdb`: the hwdb entry.
