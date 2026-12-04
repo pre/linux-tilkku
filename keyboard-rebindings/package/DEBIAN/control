@@ -1,5 +1,5 @@
 Package: keyboard-rebindings
-Version: 1.3
+Version: 1.4
 Architecture: all
 Maintainer: Petrus Repo <petrus.repo@amd.com>
 Depends: keyd (>= 2.5.0), python3

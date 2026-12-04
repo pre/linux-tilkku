@@ -65,24 +65,14 @@ Other applications do not change. For example, a terminal still gets Super+Alt+L
 |---|---|
 | `/usr/share/gnome-shell/extensions/keyd` | A link to the keyd GNOME extension `/usr/share/keyd/gnome-extension-45`, which is in the keyd package. When GNOME Shell enables the extension, the extension starts the mapper. When the focused application changes, the extension tells the mapper the class and the title of the focused window. |
 | `/usr/bin/keyd-application-mapper` | The mapper script of keyd 2.5.0. The keyd package does not include it. At each focus change, the script runs `keyd.rvaiya bind reset` with the bindings in `~/.config/keyd/app.conf` for the class of the window. The script of keyd 2.5.0 runs `keyd`. This copy runs `keyd.rvaiya`, and has no other change. |
-| `/usr/share/keyboard-rebindings/app.conf` | The bindings for Firefox, Chrome and Edge. `just user-setup` makes `~/.config/keyd/app.conf` a link to this file. |
+| `/usr/share/keyboard-rebindings/app.conf` | The bindings for Firefox, Chrome and Edge. `just link-app-conf` makes `~/.config/keyd/app.conf` a link to this file. |
 | `[meta+alt]` in the two `.conf` files | An empty layer. `keyd bind` can add keys only to a layer that the configuration has. Without this layer, keyd refuses the bindings of the mapper. |
 
 The browsers select the tab with Ctrl+Page Up and Ctrl+Page Down, so `app.conf` has the bindings `meta+alt.left = C-pageup` and `meta+alt.right = C-pagedown`. keyd releases Super and Alt before it sends Ctrl+Page Up. When you release Super, keyd sends a Left Ctrl press and release around the Super release (the modifier guard), so the Activities overview does not open.
 
 The mapper sends the bindings to keyd through the socket `/run/keyd.socket`. The owner of the socket is `root:keyd` and its mode is `0660`. Thus your user must be in the group `keyd`.
 
-To start the function after `just install`:
-
-1. Add your user to the group `keyd`. Do this one time:
-
-   ```sh
-   sudo usermod -aG keyd "$USER"
-   ```
-
-   Make sure that `grep '^keyd:' /etc/group` shows your user.
-2. Log out and log in. The new session gets the group `keyd`. On Wayland, GNOME Shell also finds a new extension only after a new login.
-3. Run `just user-setup`. The recipe stops if the session is not in the group `keyd`, or if `~/.config/keyd/app.conf` is a different file. Otherwise, it makes the link and enables the extension. The extension starts the mapper immediately, and starts it again at each login.
+`just install` adds your user to the group `keyd`, makes the link `~/.config/keyd/app.conf` and enables the extension. On the first install, you must log out and log in, and then run `just enable-extension`. See [Install](#install).
 
 Test:
 
@@ -137,7 +127,22 @@ If you removed copilot-key-super with `apt remove`, its two configuration files 
 just install
 ```
 
-The recipe builds the packages and then runs `sudo apt install ./build/*.deb`. This installs keyd and keyboard-rebindings. The keyd package starts `keyd.service`, and keyboard-rebindings starts it again so that keyd reads the configuration. Log out and log in to apply the libinput file.
+`just install` runs these recipes in this sequence. You can also run each recipe alone, for example `just link-app-conf`.
+
+| Recipe | Function |
+|---|---|
+| `install-packages` | Builds the packages and runs `sudo apt install ./build/*.deb`. This installs keyd and keyboard-rebindings. The keyd package starts `keyd.service`, and keyboard-rebindings starts it again so that keyd reads the configuration. |
+| `join-keyd-group` | Runs `sudo usermod -aG keyd "$USER"`. If your user is already in the group, the command changes nothing. |
+| `link-app-conf` | Makes `~/.config/keyd/app.conf` a link to `/usr/share/keyboard-rebindings/app.conf`. The recipe stops if `~/.config/keyd/app.conf` is a different file. Thus your own copy does not change. |
+| `enable-extension` | Enables the keyd GNOME extension. The extension starts keyd-application-mapper immediately, and starts it again at each login. |
+
+`enable-extension` stops with an error if the session is not in the group `keyd`, or if GNOME Shell does not know the extension. A session gets a new group only at login. On Wayland, GNOME Shell finds a new extension only at login. Thus, on the first install, `just install` stops at this recipe. Log out and log in, then run:
+
+```sh
+just enable-extension
+```
+
+The new login also applies the libinput file.
 
 If an earlier version of keyboard-rebindings is installed, `just install` replaces it. If you did not change the configuration files, dpkg asks no questions.
 
@@ -179,7 +184,7 @@ To give the AltGr change to one more keyboard, add its device ID to the `[ids]` 
 
 1. Find the ID. Run `sudo keyd.rvaiya monitor`, press a key on the keyboard and read the ID in the line. Press Ctrl+C to stop the command. You can also find the ID in the `DEVICE: ignoring` line of the keyboard in `journalctl -u keyd`.
 2. The ID has three parts, for example `004c:0267:1234abcd`. Use only the first two parts, which are the vendor and the product. keyd calculates the third part from the device name, so the third part changes when the name changes.
-3. Add the ID to `package/etc/keyd/apple-keyboard.conf` on a new line, then run `just install`.
+3. Add the ID to `package/etc/keyd/apple-keyboard.conf` on a new line, then run `just install-packages`.
 
 Put a device ID in only one `.conf` file. You can also add the ID directly to `/etc/keyd/apple-keyboard.conf` and run `sudo systemctl restart keyd`. Then dpkg asks at the next upgrade which version of the file to keep.
 
@@ -227,7 +232,7 @@ The purge does not change the files in your home directory. Before the purge, ru
 ## Files
 
 - `build.sh`: downloads the keyd package and builds the keyboard-rebindings package.
-- `justfile`: the `just` recipes `build`, `install` and `user-setup`. Run them in this directory.
+- `justfile`: the `just` recipes. `just install` runs `install-packages`, `join-keyd-group`, `link-app-conf` and `enable-extension`. Run the recipes in this directory.
 - `package/DEBIAN/`: the control file, the list of configuration files and the scripts. The scripts start keyd again after an install and after a purge.
 - `package/etc/`: the installed configuration files.
 - `package/usr/`: keyd-application-mapper, the link to the keyd GNOME extension, `app.conf`, and the license of keyd in `copyright`.

@@ -6,24 +6,37 @@ default:
 build:
     ./build.sh
 
+# Do all the steps: install the packages, join the group keyd, link app.conf and enable the extension.
+install: install-packages join-keyd-group link-app-conf enable-extension
+
 # Build the packages, then install them with apt.
-install: build
+install-packages: build
     sudo apt install ./build/*.deb
 
-# Link ~/.config/keyd/app.conf to the package file and enable the keyd GNOME extension.
-user-setup:
+# Add your user to the group keyd, so that keyd-application-mapper can use /run/keyd.socket.
+join-keyd-group:
+    sudo usermod -aG keyd "$USER"
+
+# Make ~/.config/keyd/app.conf a link to the browser bindings of the package.
+link-app-conf:
     #!/usr/bin/env bash
     set -euo pipefail
     src=/usr/share/keyboard-rebindings/app.conf
     conf="$HOME/.config/keyd/app.conf"
-    if ! id -nG | tr ' ' '\n' | grep -qx keyd; then
-        echo "This session is not in the group keyd. Run 'sudo usermod -aG keyd $USER', then log out and log in." >&2
-        exit 1
-    fi
     if [ -e "$conf" ] && [ "$(readlink "$conf")" != "$src" ]; then
         echo "$conf exists. Add the sections of $src to it, or remove it." >&2
         exit 1
     fi
     mkdir -p "$(dirname "$conf")"
     ln -sfn "$src" "$conf"
+
+# Enable the keyd GNOME extension, which starts keyd-application-mapper.
+enable-extension:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! id -nG | tr ' ' '\n' | grep -qx keyd || ! gnome-extensions info keyd >/dev/null 2>&1; then
+        echo "Log out and log in, then run 'just enable-extension'." >&2
+        echo "The session must be in the group keyd, and GNOME Shell finds a new extension only at login." >&2
+        exit 1
+    fi
     gnome-extensions enable keyd
