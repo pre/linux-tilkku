@@ -1,5 +1,5 @@
 Package: magic-trackpad-jitter
-Version: 1.0
+Version: 1.1
 Architecture: all
 Maintainer: Petrus Repo <petrus.repo@amd.com>
 Depends: udev, libinput-bin
@@ -10,5 +10,5 @@ Description: Stop the scroll jitter of an Apple Magic Trackpad 2
  page moves up and down by a small distance. The trackpad sends position
  noise, and libinput does not filter it, because the kernel gives fuzz 0
  for the position axes. This package adds a udev hwdb entry that sets
- the fuzz to 14 units (0.3 mm). libinput then uses its jitter filter
+ the fuzz to 3 units (0.07 mm). libinput then uses its jitter filter
  from the moment the trackpad connects.

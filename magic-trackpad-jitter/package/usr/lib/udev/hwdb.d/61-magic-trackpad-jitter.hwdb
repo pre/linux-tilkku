@@ -1,18 +1,19 @@
 # Apple Magic Trackpad 2. The kernel gives fuzz 0 for the position axes, so
 # libinput starts with its jitter filter (hysteresis) off. With a fuzz value,
 # libinput uses the filter from the moment the trackpad connects.
-# 14 units is 0.3 mm. The trackpad has 47 units/mm in X and 44 units/mm in Y.
+# 3 units is 0.07 mm. A larger value delays the pointer when a slow movement
+# starts. The trackpad has 47 units/mm in X and 44 units/mm in Y.
 
 # Bluetooth
 evdev:input:b0005v004Cp0265*
- EVDEV_ABS_00=:::14
- EVDEV_ABS_01=:::14
- EVDEV_ABS_35=:::14
- EVDEV_ABS_36=:::14
+ EVDEV_ABS_00=:::3
+ EVDEV_ABS_01=:::3
+ EVDEV_ABS_35=:::3
+ EVDEV_ABS_36=:::3
 
 # USB cable
 evdev:input:b0003v05ACp0265*
- EVDEV_ABS_00=:::14
- EVDEV_ABS_01=:::14
- EVDEV_ABS_35=:::14
- EVDEV_ABS_36=:::14
+ EVDEV_ABS_00=:::3
+ EVDEV_ABS_01=:::3
+ EVDEV_ABS_35=:::3
+ EVDEV_ABS_36=:::3
